@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Squad — It Takes a Squad</title>
+<meta name="description" content="Squad helps parents line up babysitting, rides, pet care, and errands with the local helpers they already trust. Post a job, and the first of your Squad to accept has it handled.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --indigo: #3D34C9;
+    --coral: #FF6B4A;
+    --ink: #1A1830;
+    --surface: #F4F3FF;
+    --muted: #5B5876;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+    background: var(--surface);
+    line-height: 1.6;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+  /* Hero with beacon arcs */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: 88px 0 96px;
+    text-align: center;
+  }
+  .arcs {
+    position: absolute;
+    left: 50%;
+    bottom: -340px;
+    transform: translateX(-50%);
+    width: 680px;
+    height: 680px;
+    pointer-events: none;
+  }
+  .arcs span {
+    position: absolute;
+    inset: 0;
+    border: 2px solid rgba(61, 52, 201, 0.10);
+    border-radius: 50%;
+  }
+  .arcs span:nth-child(2) { inset: 90px; border-color: rgba(61, 52, 201, 0.14); }
+  .arcs span:nth-child(3) { inset: 180px; border-color: rgba(255, 107, 74, 0.22); }
+  .hero-inner { position: relative; }
+  .logo { width: 220px; max-width: 60vw; height: auto; margin-bottom: 10px; }
+  .tagline {
+    color: var(--indigo);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 28px;
+  }
+  h1 {
+    font-size: clamp(1.7rem, 4.5vw, 2.6rem);
+    font-weight: 800;
+    line-height: 1.2;
+    max-width: 640px;
+    margin: 0 auto 18px;
+  }
+  .lede {
+    color: var(--muted);
+    max-width: 560px;
+    margin: 0 auto 36px;
+    font-size: 1.05rem;
+  }
+  .cta {
+    display: inline-block;
+    background: var(--coral);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.05rem;
+    text-decoration: none;
+    padding: 16px 36px;
+    border-radius: 12px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 6px 20px rgba(255, 107, 74, 0.35);
+  }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(255, 107, 74, 0.4); }
+  .cta:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; }
+  .platform-note { margin-top: 14px; font-size: 0.85rem; color: var(--muted); }
+
+  /* How it works */
+  .how {
+    background: #fff;
+    padding: 72px 0;
+  }
+  .how h2 {
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-bottom: 44px;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+  }
+  @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
+  .step { text-align: center; padding: 0 8px; }
+  .step .dot {
+    width: 52px; height: 52px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--indigo);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: var(--indigo); font-size: 1.1rem;
+  }
+  .step:last-child .dot { border-color: var(--coral); color: var(--coral); }
+  .step h3 { font-size: 1.02rem; font-weight: 800; margin-bottom: 8px; }
+  .step p { color: var(--muted); font-size: 0.95rem; }
+
+  /* Trust band */
+  .trust {
+    padding: 64px 0;
+    text-align: center;
+  }
+  .trust p {
+    max-width: 620px;
+    margin: 0 auto;
+    font-size: 1.05rem;
+  }
+  .trust strong { color: var(--indigo); }
+
+  /* Footer */
+  footer {
+    background: var(--ink);
+    color: rgba(255, 255, 255, 0.75);
+    padding: 36px 0;
+    text-align: center;
+    font-size: 0.88rem;
+  }
+  footer a { color: #fff; text-decoration: underline; }
+  footer .legal { margin-top: 10px; font-size: 0.8rem; color: rgba(255, 255, 255, 0.5); }
+</style>
+</head>
+<body>
+
+  <section class="hero">
+    <div class="arcs" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="wrap hero-inner">
+      <img class="logo" src="https://baafhvkjkktniluiniaz.supabase.co/storage/v1/object/public/public-assets/Squad%20Logo.png" alt="Squad">
+      <p class="tagline">It Takes a Squad.</p>
+      <h1>Babysitting, rides, pet care, and errands — handled by people you already trust.</h1>
+      <p class="lede">Squad turns your trusted circle of local helpers into an on-call team. Post a job once, your whole Squad gets pinged, and the first to accept has it handled. No more group-text scramble.</p>
+      <a class="cta" href="https://apps.apple.com/app/your-squad/id6778583254">Download on the App Store</a>
+      <p class="platform-note">Free to download · iPhone</p>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="wrap">
+      <h2>How Squad works</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="dot">1</div>
+          <h3>Build your Squad</h3>
+          <p>Invite the sitters, drivers, and helpers you already know and trust. You approve every member.</p>
+        </div>
+        <div class="step">
+          <div class="dot">2</div>
+          <h3>Post a job</h3>
+          <p>A ride, a sitter night, a pet visit, an errand — one post reaches your whole Squad instantly.</p>
+        </div>
+        <div class="step">
+          <div class="dot">✓</div>
+          <h3>First to accept wins</h3>
+          <p>The first available member takes the job. You get notified, your kid sees who's coming, done.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust">
+    <div class="wrap">
+      <p><strong>Your people, your call.</strong> Squad never sends strangers. Every member of your Squad is someone you invited and approved — the neighbors, students, and sitters your family already counts on.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p>Questions? <a href="mailto:hello@your-squad-app.com">hello@your-squad-app.com</a> · <a href="faq.html">FAQ</a> · <a href="privacy.html">Privacy Policy</a></p>
+      <p class="legal">© 2026 Your Squad LLC. All rights reserved.</p>
+    </div>
+  </footer>
+
+</body>
+</html>
