@@ -5,49 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Squad</title>
 <!--
-  App Store fallback for universal links.
+  Served by GitHub Pages for any path that isn't a real file.
 
-  GitHub Pages serves this file for any path that isn't a real file — which is
-  exactly every deep link (/join/MAPLE427, /open/onboarding, …). If the app is
-  installed, iOS opens it and this page is never seen. If it isn't, the visitor
-  lands here and we send them to the App Store.
+  TWO DIFFERENT JOBS, and they must not be confused:
 
-  The invite code is kept in sessionStorage on the way out purely as a courtesy;
-  the code is also written in the invite text, and the app asks for it after
-  install, so nothing depends on this.
+  1. A DEEP LINK (/join/* or /open/*) — these paths are never real files, so
+     landing here means the visitor does NOT have the app installed (with it,
+     iOS intercepts the URL and this page is never seen). Forward them to the
+     App Store.
+
+  2. ANY OTHER PATH — a genuine mistyped or dead URL, e.g. /terms.html before it
+     existed. Show an honest "page not found" with links back into the site.
+     These must NEVER auto-redirect to the App Store: it hides broken links,
+     and it sends anyone checking a legal page — including an App Store
+     reviewer following the Terms of Use link — somewhere they didn't ask to go.
 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-         background:#EEEDFB; color:#1A1733; display:flex; align-items:center; justify-content:center;
-         min-height:100vh; text-align:center; padding:24px; }
-  .card { background:#fff; border-radius:16px; padding:32px 28px; max-width:420px; }
-  h1 { font-size:22px; margin:0 0 12px; }
-  p { font-size:15px; line-height:1.6; color:#6E6B86; margin:0 0 20px; }
-  a.btn { display:inline-block; background:#4F3DD9; color:#fff; text-decoration:none;
-          padding:14px 28px; border-radius:12px; font-weight:700; }
-  code { background:#EEEDFB; padding:2px 8px; border-radius:6px; color:#4F3DD9; font-weight:700; }
+  :root { --indigo: #3D34C9; --ink: #1A1830; --surface: #F4F3FF; --muted: #5B5876; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; color: var(--ink);
+         background: var(--surface); line-height: 1.7; min-height: 100vh;
+         display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .card { background: #fff; border-radius: 16px; padding: 40px 32px; max-width: 460px;
+          width: 100%; text-align: center; }
+  img.logo { width: 150px; height: auto; margin-bottom: 24px; }
+  h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 12px; }
+  p { color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; }
+  a.btn { display: inline-block; background: var(--indigo); color: #fff; text-decoration: none;
+          padding: 14px 28px; border-radius: 12px; font-weight: 800; }
+  code { background: var(--surface); padding: 2px 8px; border-radius: 6px;
+         color: var(--indigo); font-weight: 800; }
+  .links { margin-top: 24px; font-size: 0.85rem; }
+  .links a { color: var(--indigo); }
 </style>
 </head>
 <body>
   <div class="card">
-    <h1>Let&rsquo;s get you into Squad</h1>
-    <p id="msg">Install Squad, then sign up &mdash; you&rsquo;ll be dropped straight into the right Squad.</p>
-    <a class="btn" id="cta" href="https://apps.apple.com/app/your-squad/id6778583254">Get Squad on the App Store</a>
+    <a href="/"><img class="logo" src="https://baafhvkjkktniluiniaz.supabase.co/storage/v1/object/public/public-assets/Squad%20Logo.png" alt="Squad"></a>
+    <h1 id="title">Page not found</h1>
+    <p id="msg">That link doesn&rsquo;t point to anything on this site.</p>
+    <a class="btn" id="cta" href="/">Go to the homepage</a>
+    <p class="links">
+      <a href="/">Home</a> &middot;
+      <a href="/faq.html">FAQ</a> &middot;
+      <a href="/privacy.html">Privacy Policy</a> &middot;
+      <a href="/terms.html">Terms of Use</a>
+    </p>
   </div>
 <script>
   (function () {
-    var m = location.pathname.match(/\/join\/([A-Za-z0-9-]+)/);
+    var APP_STORE = 'https://apps.apple.com/app/your-squad/id6778583254';
+    var path = location.pathname;
+
+    // Only these two prefixes are app deep links. Everything else is a 404.
+    var isDeepLink = /^\/(join|open)(\/|$)/.test(path);
+    if (!isDeepLink) return;
+
+    var title = document.getElementById('title');
+    var msg = document.getElementById('msg');
+    var cta = document.getElementById('cta');
+
+    title.textContent = 'Let’s get you into Squad';
+    cta.href = APP_STORE;
+    cta.textContent = 'Get Squad on the App Store';
+
+    var m = path.match(/^\/join\/([A-Za-z0-9-]+)/);
     if (m) {
       var code = m[1].toUpperCase();
       try { sessionStorage.setItem('squad_invite_code', code); } catch (e) {}
-      document.getElementById('msg').innerHTML =
-        'Install Squad, sign up as a Squad Member, and use invite code <code>' + code +
-        '</code> to join.';
+      msg.innerHTML = 'Install Squad, sign up as a Squad Member, and use invite code <code>' +
+                      code + '</code> to join.';
+    } else {
+      msg.textContent = 'Install Squad and sign in — you’ll pick up right where you left off.';
     }
+
     // Send anyone who isn't going to read this straight on.
-    setTimeout(function () {
-      location.replace(document.getElementById('cta').href);
-    }, 2500);
+    setTimeout(function () { location.replace(APP_STORE); }, 2500);
   })();
 </script>
 </body>
