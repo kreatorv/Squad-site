@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "8X2U298H42.com.vanderyu.squad",
+        "paths": [
+          "/join/*",
+          "/open/*"
+        ]
+      }
+    ]
+  }
+}

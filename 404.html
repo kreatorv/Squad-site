@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squad</title>
+<!--
+  App Store fallback for universal links.
+
+  GitHub Pages serves this file for any path that isn't a real file — which is
+  exactly every deep link (/join/MAPLE427, /open/onboarding, …). If the app is
+  installed, iOS opens it and this page is never seen. If it isn't, the visitor
+  lands here and we send them to the App Store.
+
+  The invite code is kept in sessionStorage on the way out purely as a courtesy;
+  the code is also written in the invite text, and the app asks for it after
+  install, so nothing depends on this.
+-->
+<style>
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+         background:#EEEDFB; color:#1A1733; display:flex; align-items:center; justify-content:center;
+         min-height:100vh; text-align:center; padding:24px; }
+  .card { background:#fff; border-radius:16px; padding:32px 28px; max-width:420px; }
+  h1 { font-size:22px; margin:0 0 12px; }
+  p { font-size:15px; line-height:1.6; color:#6E6B86; margin:0 0 20px; }
+  a.btn { display:inline-block; background:#4F3DD9; color:#fff; text-decoration:none;
+          padding:14px 28px; border-radius:12px; font-weight:700; }
+  code { background:#EEEDFB; padding:2px 8px; border-radius:6px; color:#4F3DD9; font-weight:700; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Let&rsquo;s get you into Squad</h1>
+    <p id="msg">Install Squad, then sign up &mdash; you&rsquo;ll be dropped straight into the right Squad.</p>
+    <a class="btn" id="cta" href="https://apps.apple.com/app/your-squad/id6778583254">Get Squad on the App Store</a>
+  </div>
+<script>
+  (function () {
+    var m = location.pathname.match(/\/join\/([A-Za-z0-9-]+)/);
+    if (m) {
+      var code = m[1].toUpperCase();
+      try { sessionStorage.setItem('squad_invite_code', code); } catch (e) {}
+      document.getElementById('msg').innerHTML =
+        'Install Squad, sign up as a Squad Member, and use invite code <code>' + code +
+        '</code> to join.';
+    }
+    // Send anyone who isn't going to read this straight on.
+    setTimeout(function () {
+      location.replace(document.getElementById('cta').href);
+    }, 2500);
+  })();
+</script>
+</body>
+</html>
