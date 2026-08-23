@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Reset your Squad password</title>
+<!--
+  Squad — password reset, desktop / no-app fallback.
+  Lives at https://your-squad-app.com/open/reset/ (GitHub Pages serves this file
+  for that path; the trailing slash in the Supabase redirect URL avoids a 301
+  that would carry the tokens through a redirect).
+
+  WHO SEES THIS PAGE
+    Only people whose device did NOT intercept the link: desktop, Android, or an
+    iPhone without Squad installed. With the app installed, iOS matches /open/*
+    against the AASA and opens the app instead — this page is never rendered.
+
+  WHY IT COMPLETES THE RESET INSTEAD OF SAYING "open this on your phone"
+    Supabase recovery links are SINGLE USE. Following one consumes the token, so
+    by the time this page could tell someone to switch devices, the link in their
+    inbox is already spent and they would have to start over — on a screen they
+    reached precisely because they can't get in. So the reset finishes here.
+
+  THE PASSWORD RULE IS DUPLICATED HERE, DELIBERATELY AND UNAVOIDABLY.
+    src/lib/password.ts is the app's single source of truth; this page cannot
+    import it. MIN_LENGTH and the two message strings below must stay identical
+    to that file. If the rule changes, it changes in three places: password.ts,
+    this page, and the Supabase Auth setting.
+
+  The anon/publishable key below is public by design — it is already shipped
+  inside the iOS binary, and every write it permits is gated by RLS.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --indigo: #3D34C9; --ink: #1A1830; --surface: #F4F3FF; --muted: #5B5876;
+          --border: #DDDAF5; --danger: #C0392B; --success: #1E8E5A; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; color: var(--ink);
+         background: var(--surface); line-height: 1.7; min-height: 100vh;
+         display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .card { background: #fff; border-radius: 16px; padding: 40px 32px; max-width: 460px;
+          width: 100%; text-align: center; }
+  img.logo { width: 150px; height: auto; margin-bottom: 24px; }
+  h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 12px; }
+  p { color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; }
+  label { display: block; text-align: left; font-weight: 600; font-size: 0.85rem;
+          margin-bottom: 6px; }
+  input { width: 100%; font-family: inherit; font-size: 1rem; color: var(--ink);
+          background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+          padding: 13px 14px; margin-bottom: 16px; }
+  input:focus { outline: 2px solid var(--indigo); outline-offset: 1px; }
+  button.btn { width: 100%; font-family: inherit; font-size: 1rem; font-weight: 800;
+               background: var(--indigo); color: #fff; border: 0; border-radius: 12px;
+               padding: 15px 28px; cursor: pointer; }
+  button.btn[disabled] { opacity: 0.6; cursor: default; }
+  a.btn { display: inline-block; background: var(--indigo); color: #fff; text-decoration: none;
+          padding: 14px 28px; border-radius: 12px; font-weight: 800; }
+  .msg { font-size: 0.9rem; margin: 0 0 16px; min-height: 1.2em; }
+  .msg.error { color: var(--danger); font-weight: 600; }
+  .msg.good { color: var(--success); font-weight: 600; }
+  .hint { font-size: 0.8rem; margin-top: 18px; }
+  .hint a { color: var(--indigo); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <a href="/"><img class="logo" src="https://baafhvkjkktniluiniaz.supabase.co/storage/v1/object/public/public-assets/Squad%20Logo.png" alt="Squad"></a>
+
+    <!-- 1. The form. Shown only once a usable recovery token is in hand. -->
+    <section id="form-view" hidden>
+      <h1>Set a new password</h1>
+      <p>Choose a new password for your Squad account.</p>
+      <form id="reset-form" autocomplete="off">
+        <label for="pw">New password</label>
+        <input id="pw" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>
+        <label for="pw2">Confirm new password</label>
+        <input id="pw2" type="password" autocomplete="new-password" placeholder="Type it again" required>
+        <p class="msg" id="form-msg"></p>
+        <button class="btn" id="submit" type="submit">Update password</button>
+      </form>
+    </section>
+
+    <!-- 2. Done. -->
+    <section id="done-view" hidden>
+      <h1>Password updated</h1>
+      <p id="done-msg">Open Squad and sign in with your new password.</p>
+      <a class="btn" href="https://apps.apple.com/app/your-squad/id6778583254">Open the App Store</a>
+    </section>
+
+    <!-- 3. No usable token: expired, already used, or opened out of context. -->
+    <section id="dead-view" hidden>
+      <h1 id="dead-title">This link has expired</h1>
+      <p id="dead-msg">
+        Reset links work once and last an hour. Open Squad on your phone and tap
+        &ldquo;Forgot password?&rdquo; to get a fresh one.
+      </p>
+      <a class="btn" href="https://apps.apple.com/app/your-squad/id6778583254">Open the App Store</a>
+    </section>
+
+    <p class="hint">
+      <a href="/">Home</a> &middot; <a href="/faq.html">FAQ</a> &middot;
+      <a href="/privacy.html">Privacy Policy</a>
+    </p>
+  </div>
+
+<script>
+  var SUPABASE_URL = 'https://baafhvkjkktniluiniaz.supabase.co';
+  var SUPABASE_ANON_KEY = 'sb_publishable_f8GZn-3rwlPBEtX2tZZdFw_s2CWbFAh';
+
+  // Keep in lockstep with src/lib/password.ts — see the comment at the top.
+  var MIN_LENGTH = 6;
+  var TOO_SHORT = 'Use at least ' + MIN_LENGTH + ' characters.';
+  var NO_MATCH = 'Enter the same password in both fields.';
+
+  function show(id) {
+    ['form-view', 'done-view', 'dead-view'].forEach(function (v) {
+      document.getElementById(v).hidden = v !== id;
+    });
+  }
+  function dead(title, msg) {
+    if (title) document.getElementById('dead-title').textContent = title;
+    if (msg) document.getElementById('dead-msg').textContent = msg;
+    show('dead-view');
+  }
+
+  // Supabase hands the session back in the URL FRAGMENT (implicit flow), and
+  // returns failures the same way (#error=access_denied&error_code=otp_expired).
+  var frag = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  var query = new URLSearchParams(location.search);
+  var accessToken = frag.get('access_token');
+
+  if (frag.get('error') || frag.get('error_code')) {
+    dead('This link has expired', frag.get('error_description') ||
+      'Reset links work once and last an hour. Request a fresh one from the app.');
+  } else if (!accessToken && query.get('code')) {
+    // A PKCE-style link. The code can only be exchanged by the client that
+    // started the flow, which holds the verifier — this page never can.
+    dead('Open this link on your phone',
+      'This reset link has to be opened on the device that requested it. Install Squad, then tap the link in your email again.');
+  } else if (!accessToken) {
+    dead('Nothing to reset here',
+      'Open Squad and tap "Forgot password?" to get a reset link.');
+  } else {
+    show('form-view');
+    // Get the tokens out of the address bar: they are live credentials, and
+    // leaving them there exposes them to the history, the referrer, and anyone
+    // reading over a shoulder.
+    history.replaceState(null, '', location.pathname);
+  }
+
+  document.getElementById('reset-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('form-msg');
+    var button = document.getElementById('submit');
+    var pw = document.getElementById('pw').value;
+    var pw2 = document.getElementById('pw2').value;
+
+    msg.className = 'msg';
+    if (pw.length < MIN_LENGTH) { msg.className = 'msg error'; msg.textContent = TOO_SHORT; return; }
+    if (pw !== pw2) { msg.className = 'msg error'; msg.textContent = NO_MATCH; return; }
+
+    button.disabled = true;
+    msg.textContent = 'Updating…';
+
+    try {
+      var res = await fetch(SUPABASE_URL + '/auth/v1/user', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + accessToken
+        },
+        body: JSON.stringify({ password: pw })
+      });
+
+      if (!res.ok) {
+        var body = await res.json().catch(function () { return {}; });
+        // 401/403 here means the token was already spent or has expired.
+        if (res.status === 401 || res.status === 403) {
+          dead('This link has expired',
+            'It may already have been used. Open Squad and tap "Forgot password?" for a fresh link.');
+          return;
+        }
+        throw new Error(body.msg || body.error_description || body.message || 'Could not update password.');
+      }
+
+      // Same server-side follow-up the app does: stamp the email verified and
+      // sign out every other session. Best-effort — the password is already
+      // changed, and failing the page here would just confuse someone who is
+      // in fact done.
+      var othersSignedOut = false;
+      try {
+        var doneRes = await fetch(SUPABASE_URL + '/functions/v1/password-reset-complete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: 'Bearer ' + accessToken
+          }
+        });
+        if (doneRes.ok) {
+          var done = await doneRes.json().catch(function () { return {}; });
+          othersSignedOut = done.othersSignedOut === true;
+        }
+      } catch (ignored) { /* nothing the user can act on */ }
+
+      if (othersSignedOut) {
+        document.getElementById('done-msg').textContent =
+          'Open Squad and sign in with your new password. Anyone signed in to this account on another device has been signed out.';
+      }
+      show('done-view');
+    } catch (err) {
+      msg.className = 'msg error';
+      msg.textContent = err && err.message ? err.message : 'Could not update password.';
+      button.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
