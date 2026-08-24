@@ -49,6 +49,14 @@
   p { color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; }
   label { display: block; text-align: left; font-weight: 600; font-size: 0.85rem;
           margin-bottom: 6px; }
+  /* Mirrors PasswordField in src/components/ui.tsx: label left, Show/Hide right,
+     one toggle per field. Same reason as the app — whatever the browser or a
+     password manager decides to put in the box, the user can always read what
+     they are about to submit, and it catches ordinary typos. */
+  .label-row { display: flex; align-items: baseline; justify-content: space-between; }
+  button.toggle { font-family: inherit; font-size: 0.85rem; font-weight: 600;
+                  color: var(--indigo); background: none; border: 0; padding: 0 0 6px;
+                  cursor: pointer; }
   input { width: 100%; font-family: inherit; font-size: 1rem; color: var(--ink);
           background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
           padding: 13px 14px; margin-bottom: 16px; }
@@ -76,9 +84,15 @@
       <h1>Set a new password</h1>
       <p>Choose a new password for your Squad account.</p>
       <form id="reset-form" autocomplete="off">
-        <label for="pw">New password</label>
+        <div class="label-row">
+          <label for="pw">New password</label>
+          <button type="button" class="toggle" data-target="pw" aria-pressed="false">Show</button>
+        </div>
         <input id="pw" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>
-        <label for="pw2">Confirm new password</label>
+        <div class="label-row">
+          <label for="pw2">Confirm new password</label>
+          <button type="button" class="toggle" data-target="pw2" aria-pressed="false">Show</button>
+        </div>
         <input id="pw2" type="password" autocomplete="new-password" placeholder="Type it again" required>
         <p class="msg" id="form-msg"></p>
         <button class="btn" id="submit" type="submit">Update password</button>
@@ -89,7 +103,7 @@
     <section id="done-view" hidden>
       <h1>Password updated</h1>
       <p id="done-msg">Open Squad and sign in with your new password.</p>
-      <a class="btn" href="https://apps.apple.com/app/your-squad/id6778583254">Open the App Store</a>
+      <button class="btn" type="button" data-open="squad://sign-in">Open Squad</button>
     </section>
 
     <!-- 3. No usable token: expired, already used, or opened out of context. -->
@@ -99,7 +113,10 @@
         Reset links work once and last an hour. Open Squad on your phone and tap
         &ldquo;Forgot password?&rdquo; to get a fresh one.
       </p>
-      <a class="btn" href="https://apps.apple.com/app/your-squad/id6778583254">Open the App Store</a>
+      <!-- Straight to the request screen, not sign-in: this view exists because
+           they need a NEW link, and that screen is reachable by deep link even
+           while the "Forgot password?" entry point is still hidden. -->
+      <button class="btn" type="button" data-open="squad://forgot-password">Open Squad</button>
     </section>
 
     <p class="hint">
@@ -112,10 +129,56 @@
   var SUPABASE_URL = 'https://baafhvkjkktniluiniaz.supabase.co';
   var SUPABASE_ANON_KEY = 'sb_publishable_f8GZn-3rwlPBEtX2tZZdFw_s2CWbFAh';
 
+  var APP_STORE = 'https://apps.apple.com/app/your-squad/id6778583254';
+
   // Keep in lockstep with src/lib/password.ts — see the comment at the top.
   var MIN_LENGTH = 6;
   var TOO_SHORT = 'Use at least ' + MIN_LENGTH + ' characters.';
   var NO_MATCH = 'Enter the same password in both fields.';
+
+  /**
+   * Open the app, and fall back to the App Store only if it isn't there.
+   *
+   * Custom scheme rather than the universal link on purpose: iOS does not hand a
+   * same-domain navigation off to the app, and this page IS on
+   * your-squad-app.com — an https:// link would just navigate inside Safari.
+   *
+   * The fallback is a race, because the web has no way to ask "is this app
+   * installed": set the scheme, and if we're still visible a moment later,
+   * nothing took over. iOS hides or backgrounds this page when it hands off, so
+   * visibilitychange cancels the fallback. Known cost: someone who dismisses the
+   * "Open in Squad?" prompt also lands on the App Store. Wrong destination,
+   * nothing broken, and they can come back.
+   */
+  function openSquad(schemeUrl) {
+    var cancelled = false;
+    function cancel() { cancelled = true; }
+    document.addEventListener('visibilitychange', cancel, { once: true });
+    window.addEventListener('pagehide', cancel, { once: true });
+    window.addEventListener('blur', cancel, { once: true });
+
+    setTimeout(function () {
+      if (!cancelled && !document.hidden) location.replace(APP_STORE);
+    }, 1500);
+
+    location.href = schemeUrl;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (btn) {
+    btn.addEventListener('click', function () { openSquad(btn.getAttribute('data-open')); });
+  });
+
+  // Show / Hide per field, same as the app's PasswordField.
+  Array.prototype.forEach.call(document.querySelectorAll('button.toggle'), function (btn) {
+    btn.addEventListener('click', function () {
+      var input = document.getElementById(btn.getAttribute('data-target'));
+      var reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      btn.textContent = reveal ? 'Hide' : 'Show';
+      btn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+      input.focus();
+    });
+  });
 
   function show(id) {
     ['form-view', 'done-view', 'dead-view'].forEach(function (v) {
@@ -193,9 +256,14 @@
       // sign out every other session. Best-effort — the password is already
       // changed, and failing the page here would just confuse someone who is
       // in fact done.
-      var othersSignedOut = false;
+      //
+      // The response's `othersSignedOut` is deliberately not shown to the user.
+      // It is observed rather than assumed server-side, but revocation is
+      // eventual — another device keeps working until its access token expires —
+      // so the success copy makes no claim about other devices at all. Saying
+      // nothing beats a promise that isn't true yet.
       try {
-        var doneRes = await fetch(SUPABASE_URL + '/functions/v1/password-reset-complete', {
+        await fetch(SUPABASE_URL + '/functions/v1/password-reset-complete', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -203,16 +271,8 @@
             Authorization: 'Bearer ' + accessToken
           }
         });
-        if (doneRes.ok) {
-          var done = await doneRes.json().catch(function () { return {}; });
-          othersSignedOut = done.othersSignedOut === true;
-        }
       } catch (ignored) { /* nothing the user can act on */ }
 
-      if (othersSignedOut) {
-        document.getElementById('done-msg').textContent =
-          'Open Squad and sign in with your new password. Anyone signed in to this account on another device has been signed out.';
-      }
       show('done-view');
     } catch (err) {
       msg.className = 'msg error';
