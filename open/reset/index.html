@@ -197,22 +197,49 @@
   var query = new URLSearchParams(location.search);
   var accessToken = frag.get('access_token');
 
+  // The newer link shape: ?token_hash=…&type=recovery, pointing straight at this
+  // domain instead of bouncing through Supabase's /auth/v1/verify redirect.
+  //
+  // Two things it buys. On a phone with the app installed, the first tap is a
+  // universal link, so iOS opens the app and this page is never involved. And
+  // here, the token is NOT spent by loading the page — only by submitting the
+  // form — so someone who opens the link, gets distracted, and comes back still
+  // has a working link. The fragment shape burns on arrival.
+  var tokenHash = query.get('token_hash');
+
+  /** Trade the token_hash for a session. Returns an access token, or null. */
+  async function redeemTokenHash() {
+    try {
+      var res = await fetch(SUPABASE_URL + '/auth/v1/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+        body: JSON.stringify({ type: 'recovery', token_hash: tokenHash })
+      });
+      if (!res.ok) return null;
+      var body = await res.json().catch(function () { return {}; });
+      return body.access_token || null;
+    } catch (err) {
+      return null;
+    }
+  }
+
   if (frag.get('error') || frag.get('error_code')) {
     dead('This link has expired', frag.get('error_description') ||
       'Reset links work once and last an hour. Request a fresh one from the app.');
-  } else if (!accessToken && query.get('code')) {
+  } else if (!accessToken && !tokenHash && query.get('code')) {
     // A PKCE-style link. The code can only be exchanged by the client that
     // started the flow, which holds the verifier — this page never can.
     dead('Open this link on your phone',
       'This reset link has to be opened on the device that requested it. Install Squad, then tap the link in your email again.');
-  } else if (!accessToken) {
+  } else if (!accessToken && !tokenHash) {
     dead('Nothing to reset here',
       'Open Squad and tap "Forgot password?" to get a reset link.');
   } else {
     show('form-view');
-    // Get the tokens out of the address bar: they are live credentials, and
-    // leaving them there exposes them to the history, the referrer, and anyone
-    // reading over a shoulder.
+    // Get the credentials out of the address bar — whether that's a session in
+    // the fragment or a redeemable token_hash in the query. Either one is a way
+    // into the account, and the URL bar leaks to history, the referrer, and
+    // anyone reading over a shoulder. Both are already held in JS above.
     history.replaceState(null, '', location.pathname);
   }
 
@@ -231,6 +258,17 @@
     msg.textContent = 'Updating…';
 
     try {
+      // Redeem here, not on page load: this is the moment the user committed, and
+      // it means merely opening the link doesn't spend it.
+      if (!accessToken && tokenHash) {
+        accessToken = await redeemTokenHash();
+        if (!accessToken) {
+          dead('This link has expired',
+            'It may already have been used. Open Squad and tap "Forgot password?" for a fresh link.');
+          return;
+        }
+      }
+
       var res = await fetch(SUPABASE_URL + '/auth/v1/user', {
         method: 'PUT',
         headers: {
