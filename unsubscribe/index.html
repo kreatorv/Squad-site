@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex">
 <title>Unsubscribe from Squad emails</title>
 <!--
-  Squad â€” unsubscribe confirmation page.
+  Squad — unsubscribe confirmation page.
 
-  âš ï¸ THIS IS A COPY. The live file lives in the SEPARATE `kreatorv/Squad-site`
+  ⚠️ THIS IS A COPY. The live file lives in the SEPARATE `kreatorv/Squad-site`
   repo and is served at https://your-squad-app.com/unsubscribe/ . This copy is
   the source of truth for review; pushing it to Squad-site is a manual step.
   Same arrangement as 404.html and open/reset/index.html in this folder.
@@ -21,7 +21,7 @@
   WHY IT DOESN'T UNSUBSCRIBE ON LOAD. Corporate link scanners and mail-privacy
   proxies PREFETCH every URL in an email. A page that opted you out on load would
   opt out a large share of recipients via robot, without a human ever seeing it.
-  So loading this page changes NOTHING â€” it asks, and only the button POSTs.
+  So loading this page changes NOTHING — it asks, and only the button POSTs.
 
   WHY THE POST GOES TO THE FUNCTION AND NOT HERE: GitHub Pages serves static
   files only and answers a POST with 405. All state lives behind the Edge
@@ -73,7 +73,7 @@
       <p class="hint"><a href="/">No thanks, keep me subscribed</a></p>
     </section>
 
-    <!-- 2. Done. Also shown when they were already unsubscribed â€” idempotent. -->
+    <!-- 2. Done. Also shown when they were already unsubscribed — idempotent. -->
     <section id="done-view" hidden>
       <h1>You&rsquo;re unsubscribed</h1>
       <p>
@@ -115,7 +115,7 @@
     });
   }
 
-  // No verification here on purpose â€” only the server holds the key. This is
+  // No verification here on purpose — only the server holds the key. This is
   // just "are both parameters present at all", so an obviously broken link
   // doesn't get a button that cannot work.
   if (!u || !s) {
@@ -129,7 +129,7 @@
     var msg = document.getElementById('confirm-msg');
     button.disabled = true;
     msg.className = 'msg';
-    msg.textContent = 'Unsubscribingâ€¦';
+    msg.textContent = 'Unsubscribing…';
 
     try {
       var res = await fetch(ENDPOINT, {
